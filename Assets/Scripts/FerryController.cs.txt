@@ -1,0 +1,60 @@
+using UnityEngine;
+
+[RequireComponent(typeof(Rigidbody))]
+public class FerryController : MonoBehaviour
+{
+    [Header("Thrusters")]
+    public AzimuthThruster forwardPortThruster;
+    public AzimuthThruster asternStarboardThruster;
+
+    [Header("Physics")]
+    public float thrustPerRpm = 30f;
+    public float linearDrag = 1.2f;
+    public float angularDrag = 2.0f;
+    public float maxSpeed = 12f;
+    public float longitudinalDamping = 1.2f;
+    public float lateralDamping = 2.5f;
+
+    private Rigidbody rb;
+
+    private void Awake()
+    {
+        rb = GetComponent<Rigidbody>();
+        rb.drag = linearDrag;
+        rb.angularDrag = angularDrag;
+        rb.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+    }
+
+    private void FixedUpdate()
+    {
+        ApplyThruster(forwardPortThruster);
+        ApplyThruster(asternStarboardThruster);
+        ApplyWaterDamping();
+
+        if (rb.velocity.magnitude > maxSpeed)
+        {
+            rb.velocity = rb.velocity.normalized * maxSpeed;
+        }
+    }
+
+    private void ApplyThruster(AzimuthThruster thruster)
+    {
+        if (thruster == null)
+        {
+            return;
+        }
+
+        Vector3 direction = thruster.GetWorldThrustDirection();
+        float rpm = thruster.GetClampedRpm();
+        Vector3 force = direction * (rpm * thrustPerRpm);
+        rb.AddForceAtPosition(force, thruster.transform.position, ForceMode.Force);
+    }
+
+    private void ApplyWaterDamping()
+    {
+        Vector3 localVelocity = transform.InverseTransformDirection(rb.velocity);
+        Vector3 dampingLocal = new Vector3(-localVelocity.x * lateralDamping, 0f, -localVelocity.z * longitudinalDamping);
+        Vector3 dampingWorld = transform.TransformDirection(dampingLocal);
+        rb.AddForce(dampingWorld, ForceMode.Acceleration);
+    }
+}

@@ -1,0 +1,87 @@
+using UnityEngine;
+
+public class AzimuthThruster : MonoBehaviour
+{
+    [Header("State")]
+    [Range(0f, 360f)]
+    public float angleDeg = 0f;
+    [Range(0f, 100f)]
+    public float rpm = 0f;
+
+    [Header("Input")]
+    public KeyCode rotateLeftKey = KeyCode.A;
+    public KeyCode rotateRightKey = KeyCode.D;
+    public KeyCode increaseRpmKey = KeyCode.W;
+    public KeyCode decreaseRpmKey = KeyCode.S;
+
+    [Header("Tuning")]
+    public float rpmMin = 0f;
+    public float rpmMax = 100f;
+    public float rpmChangePerSec = 40f;
+    public float angleChangePerSec = 90f;
+
+    [Header("Direction")]
+    public Transform directionReference;
+    public bool rotateVisual = true;
+
+    public Vector3 GetWorldThrustDirection()
+    {
+        Vector3 localDir = Quaternion.Euler(0f, angleDeg, 0f) * Vector3.forward;
+        if (directionReference == null)
+        {
+            return transform.TransformDirection(localDir);
+        }
+
+        return directionReference.TransformDirection(localDir);
+    }
+
+    public float GetClampedRpm()
+    {
+        return Mathf.Clamp(rpm, rpmMin, rpmMax);
+    }
+
+    private void Update()
+    {
+        ProcessInput();
+
+        if (rotateVisual)
+        {
+            transform.localRotation = Quaternion.Euler(0f, angleDeg, 0f);
+        }
+    }
+
+    private void Awake()
+    {
+        if (directionReference == null && transform.parent != null)
+        {
+            directionReference = transform.parent;
+        }
+    }
+
+    private void ProcessInput()
+    {
+        float angleDelta = 0f;
+        if (Input.GetKey(rotateLeftKey))
+        {
+            angleDelta -= angleChangePerSec * Time.deltaTime;
+        }
+        if (Input.GetKey(rotateRightKey))
+        {
+            angleDelta += angleChangePerSec * Time.deltaTime;
+        }
+
+        angleDeg = Mathf.Repeat(angleDeg + angleDelta, 360f);
+
+        float rpmDelta = 0f;
+        if (Input.GetKey(increaseRpmKey))
+        {
+            rpmDelta += rpmChangePerSec * Time.deltaTime;
+        }
+        if (Input.GetKey(decreaseRpmKey))
+        {
+            rpmDelta -= rpmChangePerSec * Time.deltaTime;
+        }
+
+        rpm = Mathf.Clamp(rpm + rpmDelta, rpmMin, rpmMax);
+    }
+}
